@@ -12,10 +12,10 @@ export const initializeCronService = (io) => {
   ioInstance = io;
 
   // Run every day at 8:00 AM
-  cron.schedule('* * * * *', async () => {
-  console.log('Running subscription check...');
-  await checkUpcomingBills();
-});
+  cron.schedule('0 8 * * *', async () => {
+    console.log('Running subscription check...');
+    await checkUpcomingBills();
+  });
 
   // Also run on server start for immediate checks
   checkUpcomingBills();
@@ -57,12 +57,14 @@ const checkUpcomingBills = async () => {
         const user = subscription.userId;
 
         if (user && user.socketId) {
-      // Change 'subscription-due' to 'notification'
-ioInstance.to(user.socketId).emit('notification', { 
-  subscriptionName: subscription.name, // Added this to match your toast logic
-  message: `Your ${subscription.name} subscription is due in ${daysUntilDue} day(s).`,
-  // ... keep the rest of your data
-});
+          ioInstance.to(user.socketId).emit('notification', {
+            subscriptionId: subscription._id,
+            subscriptionName: subscription.name,
+            message: `Your ${subscription.name} subscription is due in ${daysUntilDue} day(s).`,
+            price: subscription.price,
+            currency: subscription.currency,
+            dueDate: subscription.nextBillingDate,
+          });
           // Mark as notified
           subscription.notified = true;
           await subscription.save();
